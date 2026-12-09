@@ -1,6 +1,5 @@
 import java.util.Scanner;
 
-/** Main class: menu loop, reservation workflow, validation and summary. */
 public class ReservationApp {
     private static Room[] rooms;
     private static final Scanner sc = new Scanner(System.in);
@@ -9,7 +8,7 @@ public class ReservationApp {
         loadRooms();
         int choice;
         do {
-            System.out.println("\n===== INN ROOM RESERVATION SYSTEM =====");
+            System.out.println("\n===== INN ROOM RESERVATION SYSTEM =====");YY
             System.out.println("[1] View rooms  [2] Reserve  [3] Check out  [0] Exit");
             choice = readInt("Choose: ");
             switch (choice) {
@@ -22,34 +21,24 @@ public class ReservationApp {
         } while (choice != 0);
     }
 
-    // ---------- Student A: sample data and display ----------
-    private static void loadRooms() {
-        rooms = new Room[] {
+           rooms = new Room[] {
             new StandardRoom("101", 2, 1500.00),
             new StandardRoom("102", 2, 1500.00),
             new StandardRoom("103", 4, 2200.00),
-<<<<<<< HEAD
             new DeluxeRoom("201", 2, 3000.00),
             new DeluxeRoom("202", 4, 4500.00),
             new DeluxeRoom("203", 3, 3800.00)
         };
-        rooms[1].reserve("Maria Santos", 2, 2);   // one room already taken at startup
-        rooms[1].setGuestId("ID-102");
-=======
-                  };
-        rooms[1].reserve("Maria Santos", 2, 2);  
->>>>>>> abd865e0e48533a4327c81df79ad6c62793035eb
+        rooms[1].reserve("Maria Santos", 2, 2);           rooms[1].setGuestId("ID-102");
     }
 
     private static void viewRooms() {
         System.out.println("\n--- ROOMS ---");
-        for (Room r : rooms) {     
-            r.displayInfo();
+        for (Room r : rooms) {                 r.displayInfo();
         }
     }
 
-   
-    private static Room findRoom(String number) {
+       private static Room findRoom(String number) {
         for (Room r : rooms) {
             if (r.getRoomNumber().equals(number)) {
                 return r;
@@ -107,9 +96,7 @@ public class ReservationApp {
             nights = readInt("Number of nights: ");
         }
 
-<<<<<<< HEAD
-        // Pre-confirmation summary (not yet reserved)
-        System.out.println("\n----- RESERVATION DETAILS (PENDING CONFIRMATION) -----");
+                System.out.println("\n----- RESERVATION DETAILS (PENDING CONFIRMATION) -----");
         System.out.println("Guest Name  : " + guest);
         System.out.println("Guest ID    : " + guestId);
         System.out.println("Room        : " + room.getRoomType() + " Room " + room.getRoomNumber());
@@ -132,11 +119,7 @@ public class ReservationApp {
             return;
         }
 
-        // Confirmed -> save reservation and print official receipt
-        Reservable reservable = room;    // interface-type reference
-=======
-        Reservable reservable = room;    
->>>>>>> abd865e0e48533a4327c81df79ad6c62793035eb
+               Reservable reservable = room;    
         if (reservable.reserve(guest, guests, nights)) {
             room.setGuestId(guestId);
             printReceipt(room, guest, guestId, guests, nights);
@@ -175,16 +158,14 @@ public class ReservationApp {
             return;
         }
 
-        // Prevent checking out a room the user did not reserve
-        System.out.print("Enter your ID for verification: ");
+               System.out.print("Enter your ID for verification: ");
         String inputId = sc.nextLine().trim();
         if (room.getGuestId() == null || !room.getGuestId().equalsIgnoreCase(inputId)) {
             System.out.println("Verification failed. You cannot check out a room you did not reserve.");
             return;
         }
 
-        // Ask if guest wants to extend stay in the same room
-        System.out.print("Do you want to extend your stay in Room " + room.getRoomNumber() + "? (Y/N): ");
+               System.out.print("Do you want to extend your stay in Room " + room.getRoomNumber() + "? (Y/N): ");
         String extendChoice = sc.nextLine().trim();
 
         if (extendChoice.equalsIgnoreCase("Y") || extendChoice.equalsIgnoreCase("YES")) {
@@ -203,8 +184,7 @@ public class ReservationApp {
         }
     }
 
-    
-    private static int readInt(String prompt) {
+        private static int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
             try {
