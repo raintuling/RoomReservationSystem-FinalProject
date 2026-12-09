@@ -28,22 +28,27 @@ public class ReservationApp {
             new StandardRoom("101", 2, 1500.00),
             new StandardRoom("102", 2, 1500.00),
             new StandardRoom("103", 4, 2200.00),
+<<<<<<< HEAD
             new DeluxeRoom("201", 2, 3000.00),
             new DeluxeRoom("202", 4, 4500.00),
             new DeluxeRoom("203", 3, 3800.00)
         };
         rooms[1].reserve("Maria Santos", 2, 2);   // one room already taken at startup
         rooms[1].setGuestId("ID-102");
+=======
+                  };
+        rooms[1].reserve("Maria Santos", 2, 2);  
+>>>>>>> abd865e0e48533a4327c81df79ad6c62793035eb
     }
 
     private static void viewRooms() {
         System.out.println("\n--- ROOMS ---");
-        for (Room r : rooms) {      // polymorphism: overridden displayInfo()
+        for (Room r : rooms) {     
             r.displayInfo();
         }
     }
 
-    // ---------- Student B: workflow, validation, summary ----------
+   
     private static Room findRoom(String number) {
         for (Room r : rooms) {
             if (r.getRoomNumber().equals(number)) {
@@ -102,6 +107,7 @@ public class ReservationApp {
             nights = readInt("Number of nights: ");
         }
 
+<<<<<<< HEAD
         // Pre-confirmation summary (not yet reserved)
         System.out.println("\n----- RESERVATION DETAILS (PENDING CONFIRMATION) -----");
         System.out.println("Guest Name  : " + guest);
@@ -128,6 +134,9 @@ public class ReservationApp {
 
         // Confirmed -> save reservation and print official receipt
         Reservable reservable = room;    // interface-type reference
+=======
+        Reservable reservable = room;    
+>>>>>>> abd865e0e48533a4327c81df79ad6c62793035eb
         if (reservable.reserve(guest, guests, nights)) {
             room.setGuestId(guestId);
             printReceipt(room, guest, guestId, guests, nights);
@@ -194,7 +203,7 @@ public class ReservationApp {
         }
     }
 
-    // Reads an integer safely; wrong input shows a message instead of crashing
+    
     private static int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
