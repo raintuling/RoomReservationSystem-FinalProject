@@ -27,17 +27,17 @@ public class ReservationApp {
             new StandardRoom("102", 2, 1500.00),
             new StandardRoom("103", 4, 2200.00),
                   };
-        rooms[1].reserve("Maria Santos", 2, 2);   // one room already taken at startup
+        rooms[1].reserve("Maria Santos", 2, 2);  
     }
 
     private static void viewRooms() {
         System.out.println("\n--- ROOMS ---");
-        for (Room r : rooms) {      // polymorphism: overridden displayInfo()
+        for (Room r : rooms) {     
             r.displayInfo();
         }
     }
 
-    // ---------- Student B: workflow, validation, summary ----------
+   
     private static Room findRoom(String number) {
         for (Room r : rooms) {
             if (r.getRoomNumber().equals(number)) {
@@ -87,7 +87,7 @@ public class ReservationApp {
             nights = readInt("Number of nights: ");
         }
 
-        Reservable reservable = room;    // interface-type reference
+        Reservable reservable = room;    
         if (reservable.reserve(guest, guests, nights)) {
             printSummary(room, guest, guests, nights);
         } else {
@@ -121,7 +121,7 @@ public class ReservationApp {
         }
     }
 
-    // Reads an integer safely; wrong input shows a message instead of crashing
+    
     private static int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
