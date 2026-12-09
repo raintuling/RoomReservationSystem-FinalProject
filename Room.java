@@ -1,78 +1,83 @@
+/** Abstract base class representing a generic inn room. */
 public abstract class Room implements Reservable {
-    private final String roomNumber;
-    private final String roomType;
-    private final int capacity;
-    private final double ratePerNight;
-    private String status;
+    private String roomNumber;
+    private String roomType;
+    private int capacity;
+    private double ratePerNight;
+    private boolean occupied;
     private String guestName;
+    private int guests;
     private int nights;
+    private String guestId;
 
     public Room(String roomNumber, String roomType, int capacity, double ratePerNight) {
         this.roomNumber = roomNumber;
         this.roomType = roomType;
         this.capacity = capacity;
         this.ratePerNight = ratePerNight;
-        this.status = "Vacant";
-        this.nights = 0;
+        this.occupied = false;
     }
-
-    public String getRoomNumber()   {
-        return roomNumber; 
-        }
-        
-    public String getRoomType()     {
-        return roomType; 
-        }
-        
-    public int getCapacity()        {
-        return capacity; 
-        }
-        
-    public double getRatePerNight() {
-        return ratePerNight; 
-        }
-        
-    public String getStatus()       {
-        return status; 
-        }
-        
-    public String getGuestName()    {
-        return guestName; 
-        }
-        
-    public int getNights()          {
-        return nights;
-        }
-        
-    public boolean isVacant()       {
-        return status.equals("Vacant"); 
-        }
-
-    public abstract double computeExtras(int nights);
-    public abstract String getExtrasLabel();
-    public abstract double computeCost(int nights);
 
     @Override
     public boolean reserve(String guestName, int guests, int nights) {
-        if (!isVacant() || guests < 1 || guests > capacity || nights < 1) {
+        if (occupied || guests < 1 || guests > capacity || nights < 1) {
             return false;
         }
         this.guestName = guestName;
+        this.guests = guests;
         this.nights = nights;
-        this.status = "Reserved";
+        this.occupied = true;
         return true;
     }
 
     @Override
     public void checkOut() {
-        this.guestName = "";
+        this.occupied = false;
+        this.guestName = null;
+        this.guests = 0;
         this.nights = 0;
-        this.status = "Vacant";
+        this.guestId = null;
+    }
+
+    public boolean isVacant() {
+        return !occupied;
+    }
+
+    public void setGuestId(String guestId) {
+        this.guestId = guestId;
+    }
+
+    public String getGuestId() {
+        return guestId;
+    }
+
+    public void extendNights(int extraNights) {
+        if (extraNights > 0) {
+            this.nights += extraNights;
+        }
+    }
+
+    public String getRoomNumber() { return roomNumber; }
+    public String getRoomType() { return roomType; }
+    public int getCapacity() { return capacity; }
+    public double getRatePerNight() { return ratePerNight; }
+    public String getGuestName() { return guestName; }
+    public int getGuests() { return guests; }
+    public int getNights() { return nights; }
+
+    public String getStatus() {
+        return occupied ? "OCCUPIED (" + guestName + ")" : "VACANT";
+    }
+
+    public abstract String getExtrasLabel();
+    public abstract double computeExtras(int nights);
+
+    public double computeCost(int nights) {
+        return (ratePerNight * nights) + computeExtras(nights);
     }
 
     public void displayInfo() {
-    String line = roomNumber + " | " + roomType + " | Capacity: " + capacity + " | PHP " + ratePerNight + " per night | " + status;
-    
-      System.out.println(line);
-    }    
+        System.out.println("Room " + roomNumber + " | " + roomType
+                + " | Cap: " + capacity + " | PHP " + ratePerNight + "/night | " + getStatus());
+    }
 }
