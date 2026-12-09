@@ -1,5 +1,6 @@
 import java.util.Scanner;
 
+/** Main class: menu loop, reservation workflow, validation and summary. */
 public class ReservationApp {
     private static Room[] rooms;
     private static final Scanner sc = new Scanner(System.in);
@@ -20,14 +21,19 @@ public class ReservationApp {
             }
         } while (choice != 0);
     }
-   
-        private static void loadRooms() {
+
+    // ---------- Student A: sample data and display ----------
+    private static void loadRooms() {
         rooms = new Room[] {
             new StandardRoom("101", 2, 1500.00),
             new StandardRoom("102", 2, 1500.00),
             new StandardRoom("103", 4, 2200.00),
-                  };
+            new DeluxeRoom("201", 2, 3000.00),
+            new DeluxeRoom("202", 4, 4500.00),
+            new DeluxeRoom("203", 3, 3800.00)
+        };
         rooms[1].reserve("Maria Santos", 2, 2);   // one room already taken at startup
+        rooms[1].setGuestId("ID-102");
     }
 
     private static void viewRooms() {
@@ -74,6 +80,15 @@ public class ReservationApp {
             }
         }
 
+        String guestId = "";
+        while (guestId.isEmpty()) {
+            System.out.print("Guest ID number: ");
+            guestId = sc.nextLine().trim();
+            if (guestId.isEmpty()) {
+                System.out.println("Guest ID cannot be empty.");
+            }
+        }
+
         int guests = readInt("Number of guests: ");
         while (guests < 1 || guests > room.getCapacity()) {
             System.out.println("Room " + room.getRoomNumber() + " fits 1 to "
@@ -87,37 +102,95 @@ public class ReservationApp {
             nights = readInt("Number of nights: ");
         }
 
+        // Pre-confirmation summary (not yet reserved)
+        System.out.println("\n----- RESERVATION DETAILS (PENDING CONFIRMATION) -----");
+        System.out.println("Guest Name  : " + guest);
+        System.out.println("Guest ID    : " + guestId);
+        System.out.println("Room        : " + room.getRoomType() + " Room " + room.getRoomNumber());
+        System.out.println("Guests      : " + guests);
+        System.out.println("Nights      : " + nights);
+        System.out.println("Total Cost  : PHP " + room.computeCost(nights));
+        System.out.println("------------------------------------------------------");
+
+        String confirmChoice = "";
+        while (!confirmChoice.equalsIgnoreCase("CONFIRM") && !confirmChoice.equalsIgnoreCase("NO")) {
+            System.out.print("Type CONFIRM to proceed or NO to cancel: ");
+            confirmChoice = sc.nextLine().trim();
+            if (!confirmChoice.equalsIgnoreCase("CONFIRM") && !confirmChoice.equalsIgnoreCase("NO")) {
+                System.out.println("Invalid input. Please type CONFIRM or NO.");
+            }
+        }
+
+        if (confirmChoice.equalsIgnoreCase("NO")) {
+            System.out.println("Reservation cancelled. Room " + room.getRoomNumber() + " remains VACANT.");
+            return;
+        }
+
+        // Confirmed -> save reservation and print official receipt
         Reservable reservable = room;    // interface-type reference
         if (reservable.reserve(guest, guests, nights)) {
-            printSummary(room, guest, guests, nights);
+            room.setGuestId(guestId);
+            printReceipt(room, guest, guestId, guests, nights);
         } else {
             System.out.println("Reservation failed.");
         }
     }
 
-    private static void printSummary(Room room, String guest, int guests, int nights) {
+    private static void printReceipt(Room room, String guest, String guestId, int guests, int nights) {
         double base = room.getRatePerNight() * nights;
-        System.out.println("\n----- RESERVATION SUMMARY -----");
-        System.out.println("Guest: " + guest + " (" + guests + " guest/s)");
-        System.out.printf("%s Room %s x %d night/s   PHP %,10.2f%n",
-                room.getRoomType(), room.getRoomNumber(), nights, base);
-        System.out.printf("%-26s PHP %,10.2f%n",
-                room.getExtrasLabel(), room.computeExtras(nights));
-        System.out.printf("%-26s PHP %,10.2f%n", "TOTAL", room.computeCost(nights));
-        System.out.println("Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
+        System.out.println("\n========== OFFICIAL RESERVATION RECEIPT ==========");
+        System.out.println("Guest   : " + guest + " (" + guests + " guest/s)");
+        System.out.println("Guest ID: " + guestId);
+        System.out.println(room.getRoomType() + " Room " + room.getRoomNumber()
+                + " x " + nights + " night/s : PHP " + base);
+        System.out.println(room.getExtrasLabel() + " : PHP " + room.computeExtras(nights));
+        System.out.println("TOTAL : PHP " + room.computeCost(nights));
+        System.out.println("Status: Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
+        System.out.println("====================================================");
     }
 
     private static void checkOutRoom() {
-        System.out.print("Enter room number to check out: ");
-        Room room = findRoom(sc.nextLine().trim());
+        System.out.print("Enter room number to check out (0 to cancel): ");
+        String number = sc.nextLine().trim();
+        if (number.equals("0")) {
+            return;
+        }
+
+        Room room = findRoom(number);
         if (room == null) {
             System.out.println("Room does not exist.");
-        } else if (room.isVacant()) {
+            return;
+        }
+        if (room.isVacant()) {
             System.out.println("Room " + room.getRoomNumber() + " is already vacant.");
+            return;
+        }
+
+        // Prevent checking out a room the user did not reserve
+        System.out.print("Enter your ID for verification: ");
+        String inputId = sc.nextLine().trim();
+        if (room.getGuestId() == null || !room.getGuestId().equalsIgnoreCase(inputId)) {
+            System.out.println("Verification failed. You cannot check out a room you did not reserve.");
+            return;
+        }
+
+        // Ask if guest wants to extend stay in the same room
+        System.out.print("Do you want to extend your stay in Room " + room.getRoomNumber() + "? (Y/N): ");
+        String extendChoice = sc.nextLine().trim();
+
+        if (extendChoice.equalsIgnoreCase("Y") || extendChoice.equalsIgnoreCase("YES")) {
+            int extraNights = readInt("How many nights would you like to extend? ");
+            while (extraNights < 1) {
+                System.out.println("Extension must be at least 1 night.");
+                extraNights = readInt("How many nights would you like to extend? ");
+            }
+            room.extendNights(extraNights);
+            System.out.println("\nStay extended! Updated reservation receipt:");
+            printReceipt(room, room.getGuestName(), room.getGuestId(), room.getGuests(), room.getNights());
         } else {
             Reservable reservable = room;
             reservable.checkOut();
-            System.out.println("Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
+            System.out.println("Check-out complete. Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
         }
     }
 
