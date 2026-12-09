@@ -1,6 +1,5 @@
 import java.util.Scanner;
 
-/** Main class: menu loop, reservation workflow, validation and summary. */
 public class ReservationApp {
     private static Room[] rooms;
     private static final Scanner sc = new Scanner(System.in);
@@ -22,8 +21,7 @@ public class ReservationApp {
         } while (choice != 0);
     }
    
-    // ---------- Student A: sample data and display ----------
-    private static void loadRooms() {
+        private static void loadRooms() {
         rooms = new Room[] {
             new StandardRoom("101", 2, 1500.00),
             new StandardRoom("102", 2, 1500.00),
