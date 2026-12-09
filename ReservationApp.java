@@ -6,12 +6,13 @@ public class ReservationApp {
 
     private static final String[] ID_NAMES   = {"Passport", "National ID", "PWD ID", "Senior Citizen ID"};
     private static final int[]    ID_LENGTHS = {9, 16, 16, 10};
-    private static final double   DISCOUNT_RATE = 0.20;   
+    private static final double   DISCOUNT_RATE = 0.20;
+
     public static void main(String[] args) {
         loadRooms();
         int choice;
         do {
-            System.out.println("\n===== AshRain Lodge =====");
+            System.out.println("\n===== ASHRAIN HOTEL =====");
             System.out.println("[1] View rooms\n[2] Reserve\n[3] Check out\n[4] Rules and Regulations\n[0] Exit");
             choice = readInt("Choose: ");
             switch (choice) {
@@ -25,20 +26,27 @@ public class ReservationApp {
         } while (choice != 0);
     }
 
-           rooms = new Room[] {
+    private static void loadRooms() {
+        rooms = new Room[] {
             new StandardRoom("101", 2, 1500.00),
             new StandardRoom("102", 2, 1500.00),
             new StandardRoom("103", 4, 2200.00),
+            new DeluxeRoom("201", 2, 3000.00),
+            new DeluxeRoom("202", 4, 4500.00),
+            new DeluxeRoom("203", 3, 3800.00)
         };
-        rooms[1].reserve("Maria Santos", 2, 2);           rooms[1].setGuestId("ID-102");
+        rooms[1].reserve("Maria Santos", 2, 2);
+        rooms[1].setGuestId("1234567890123456");
     }
+
     private static void viewRooms() {
         System.out.println("\n--- ROOMS ---");
-        for (Room r : rooms) {                 r.displayInfo();
+        for (Room r : rooms) {
+            r.displayInfo();
         }
     }
 
-       private static Room findRoom(String number) {
+    private static Room findRoom(String number) {
         for (Room r : rooms) {
             if (r.getRoomNumber().equals(number)) {
                 return r;
@@ -49,134 +57,162 @@ public class ReservationApp {
 
     private static void reserveRoom() {
         viewRooms();
-        Room room = null;
-        while (room == null) {
-            System.out.print("\nEnter room number (0 to cancel): ");
-            String number = sc.nextLine().trim();
-            if (number.equals("0")) {
-                return;
-            }
-            room = findRoom(number);
-            if (room == null) {
-                System.out.println("Room " + number + " does not exist.");
-            } else if (!room.isVacant()) {
-                System.out.println("Room " + number + " is already reserved.");
-                room = null;
-            }
-        }
-
-        String guest = "";
-        while (guest.isEmpty()) {
-            System.out.print("Guest name: ");
-            guest = sc.nextLine().trim();
-            if (guest.isEmpty()) {
-                System.out.println("Guest name cannot be empty.");
-            } else if (containsDigit(guest)) {
-                System.out.println("Guest name cannot contain numbers or digits.");
-                guest = "";
-            }
-        }
-
-        int guests = readInt("Number of guests: ");
-        while (guests < 1 || guests > room.getCapacity()) {
-            System.out.println("Room " + room.getRoomNumber() + " fits 1 to "
-                    + room.getCapacity() + " guest/s only.");
-            guests = readInt("Number of guests: ");
-        }
-
-        int nights = readInt("Number of nights: ");
-        while (nights < 1) {
-            System.out.println("Nights must be at least 1.");
-            nights = readInt("Number of nights: ");
-        }
-
-                System.out.println("\n----- RESERVATION DETAILS (PENDING CONFIRMATION) -----");
-        System.out.println("Guest Name  : " + guest);
-        System.out.println("Guest ID    : " + guestId);
-        System.out.println("Room        : " + room.getRoomType() + " Room " + room.getRoomNumber());
-        System.out.println("Guests      : " + guests);
-        System.out.println("Nights      : " + nights);
-        System.out.println("Total Cost  : PHP " + room.computeCost(nights));
-        System.out.println("------------------------------------------------------");
-
-        String confirmChoice = "";
-        while (!confirmChoice.equalsIgnoreCase("CONFIRM") && !confirmChoice.equalsIgnoreCase("NO")) {
-            System.out.print("Type CONFIRM to proceed or NO to cancel: ");
-            confirmChoice = sc.nextLine().trim();
-            if (!confirmChoice.equalsIgnoreCase("CONFIRM") && !confirmChoice.equalsIgnoreCase("NO")) {
-                System.out.println("Invalid input. Please type CONFIRM or NO.");
-            }
-        }
-
-        if (confirmChoice.equalsIgnoreCase("NO")) {
-            System.out.println("Reservation cancelled. Room " + room.getRoomNumber() + " remains VACANT.");
+        Room room = chooseVacantRoom();
+        if (room == null) {
             return;
         }
 
-               Reservable reservable = room;    
+        String guest = readGuestName();
+        int idType = readIdType();
+        String idNumber = readIdNumber(idType);
+        System.out.println("ID verified: " + ID_NAMES[idType] + ".");
+
+        int guests = readInt("Number of guests: ", 1, room.getCapacity(),
+                "Room " + room.getRoomNumber() + " fits 1 to " + room.getCapacity() + " guest/s only.");
+        int nights = readInt("Number of nights: ", 1, Integer.MAX_VALUE, "Nights must be at least 1.");
+
+        printBill("RESERVATION DETAILS (PENDING CONFIRMATION)", room, guest, guests, nights, idType, idNumber);
+        System.out.println("Reminder: reservations are non-refundable once confirmed.");
+        if (!askYesNo("Confirm reservation? (Y/N): ")) {
+            System.out.println("Reservation cancelled. Room " + room.getRoomNumber() + " stays vacant.");
+            return;
+        }
+
+        Reservable reservable = room;
         if (reservable.reserve(guest, guests, nights)) {
-            printSummary(room, guest, guests, nights);
+            room.setGuestId(idNumber);
+            printBill("OFFICIAL RECEIPT", room, guest, guests, nights, idType, idNumber);
+            System.out.println("YOUR ROOM NUMBER: " + room.getRoomNumber());
+            System.out.println("Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
+            System.out.println("Note: This reservation is non-refundable.");
         } else {
             System.out.println("Reservation failed.");
         }
     }
 
-    private static void printSummary(Room room, String guest, int guests, int nights) {
-        double base = room.getRatePerNight() * nights;
-        System.out.println("\n----- RESERVATION SUMMARY -----");
-        System.out.println("Guest: " + guest + " (" + guests + " guest/s)");
+    private static Room chooseVacantRoom() {
+        while (true) {
+            System.out.print("\nEnter room number (0 to cancel): ");
+            String number = sc.nextLine().trim();
+            if (number.equals("0")) {
+                return null;
+            }
+            Room room = findRoom(number);
+            if (room == null) {
+                System.out.println("Room " + number + " does not exist.");
+            } else if (!room.isVacant()) {
+                System.out.println("Room " + number + " is already reserved.");
+            } else {
+                return room;
+            }
+        }
+    }
+
+    private static String readGuestName() {
+        while (true) {
+            System.out.print("Guest name: ");
+            String name = sc.nextLine().trim();
+            if (name.isEmpty()) {
+                System.out.println("Guest name cannot be empty.");
+            } else if (name.matches(".*[0-9].*")) {
+                System.out.println("Guest name cannot contain numbers or digits.");
+            } else {
+                return name;
+            }
+        }
+    }
+
+    private static void printBill(String title, Room room, String guest, int guests, int nights,
+                                  int idType, String idNumber) {
+        double total = room.computeCost(nights);
+
+        System.out.println("\n----- " + title + " -----");
+        System.out.println("Guest Name  : " + guest + " (" + guests + " guest/s)");
+        System.out.println("ID          : " + ID_NAMES[idType] + " (****" + idNumber.substring(idNumber.length() - 4) + ")");
         System.out.printf("%s Room %s x %d night/s   PHP %,10.2f%n",
-                room.getRoomType(), room.getRoomNumber(), nights, base);
-        System.out.printf("%-26s PHP %,10.2f%n",
-                room.getExtrasLabel(), room.computeExtras(nights));
-        System.out.printf("%-26s PHP %,10.2f%n", "TOTAL", room.computeCost(nights));
-        System.out.println("Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
+                room.getRoomType(), room.getRoomNumber(), nights, room.getRatePerNight() * nights);
+        System.out.printf("%-26s PHP %,10.2f%n", room.getExtrasLabel(), room.computeExtras(nights));
+
+        if (idType == 2 || idType == 3) {
+            double discount = total * DISCOUNT_RATE;
+            total = total - discount;
+            System.out.printf("%-26s PHP %,10.2f%n",
+                    "Discount (" + (int) (DISCOUNT_RATE * 100) + "%)", -discount);
+        }
+        System.out.printf("%-26s PHP %,10.2f%n", "TOTAL", total);
     }
 
     private static void checkOutRoom() {
-        System.out.print("Enter room number to check out (0 to cancel): ");
-        String number = sc.nextLine().trim();
-        if (number.equals("0")) {
-            return;
-        }
-
-        Room room = findRoom(number);
+        System.out.print("Enter room number to check out: ");
+        Room room = findRoom(sc.nextLine().trim());
         if (room == null) {
             System.out.println("Room does not exist.");
-            return;
-        }
-        if (room.isVacant()) {
+        } else if (room.isVacant()) {
             System.out.println("Room " + room.getRoomNumber() + " is already vacant.");
-            return;
-        }
-
-               System.out.print("Enter your ID for verification: ");
-        String inputId = sc.nextLine().trim();
-        if (room.getGuestId() == null || !room.getGuestId().equalsIgnoreCase(inputId)) {
-            System.out.println("Verification failed. You cannot check out a room you did not reserve.");
-            return;
-        }
-
-               System.out.print("Do you want to extend your stay in Room " + room.getRoomNumber() + "? (Y/N): ");
-        String extendChoice = sc.nextLine().trim();
-
-        if (extendChoice.equalsIgnoreCase("Y") || extendChoice.equalsIgnoreCase("YES")) {
-            int extraNights = readInt("How many nights would you like to extend? ");
-            while (extraNights < 1) {
-                System.out.println("Extension must be at least 1 night.");
-                extraNights = readInt("How many nights would you like to extend? ");
-            }
-            room.extendNights(extraNights);
-            System.out.println("\nStay extended! Updated reservation receipt:");
-            printReceipt(room, room.getGuestName(), room.getGuestId(), room.getGuests(), room.getNights());
+        } else if (!verifyGuestId(room)) {
+            System.out.println("Check-out cancelled. Room " + room.getRoomNumber() + " is still reserved.");
         } else {
+            String guest = room.getGuestName();
             Reservable reservable = room;
             reservable.checkOut();
-            System.out.println("Check-out complete. Room " + room.getRoomNumber() + " is now " + room.getStatus() + ".");
+            System.out.println("Thank you, " + guest + ". Room " + room.getRoomNumber()
+                    + " is now " + room.getStatus() + ".");
         }
     }
 
-    
+    private static boolean verifyGuestId(Room room) {
+        for (int attempts = 3; attempts > 0; attempts--) {
+            System.out.print("Enter the ID number used when reserving: ");
+            if (cleanId(sc.nextLine()).equals(room.getGuestId())) {
+                return true;
+            }
+            System.out.println("ID does not match." + (attempts > 1 ? " Attempts left: " + (attempts - 1) : ""));
+        }
+        return false;
+    }
+
+    private static void showRules() {
+        System.out.println("\n===== RULES AND REGULATIONS =====");
+        System.out.println("1. All reservations are NON-REFUNDABLE once confirmed.");
+        System.out.println("2. All guests must present a valid government-issued photo ID upon arrival. ");
+        System.out.println("   (Passport, National ID, PWD ID or Senior Citizen ID).");
+        System.out.println("3. Noise levels must be kept low during designated quiet hours, usually between 10:00 PM and 7:00 AM. Loud music, hallway disturbances,");
+        System.out.println("   and parties are strictly prohibited to avoid disrupting other guests.");
+        System.out.println("4. Guests are financially responsible for any intentional or accidental damage to room furnishings, fixtures, or hotel property,");
+        System.out.println("   as well as missing items such as towels, bathrobes, or electronics. Repair or replacement costs are charged directly to the guest's");
+        System.out.println("   payment method on file.");
+        System.out.println("5. Guests must follow posted rules and operating hours for facilities such as swimming pools, fitness centers, and spa");
+        System.out.println("6. A reserved room must be checked out before it can be reserved again.");
+    }
+
+    private static int readIdType() {
+        System.out.println("\nSelect a valid government ID:");
+        for (int i = 0; i < ID_NAMES.length; i++) {
+            System.out.println("[" + (i + 1) + "] " + ID_NAMES[i]);
+        }
+        return readInt("ID type: ", 1, ID_NAMES.length, "Please choose 1 to " + ID_NAMES.length + ".") - 1;
+    }
+
+    private static String readIdNumber(int idType) {
+        int length = ID_LENGTHS[idType];
+        boolean digitsOnly = (idType != 0);
+        String allowed = digitsOnly ? "[0-9]+" : "[A-Z0-9]+";
+        String kind = digitsOnly ? "digits" : "letters/digits";
+        while (true) {
+            System.out.print(ID_NAMES[idType] + " number (" + length + " " + kind + "): ");
+            String id = cleanId(sc.nextLine());
+            if (id.length() == length && id.matches(allowed)) {
+                return id;
+            }
+            System.out.println("Invalid. " + ID_NAMES[idType] + " number must be exactly "
+                    + length + " " + kind + ".");
+        }
+    }
+
+    private static String cleanId(String text) {
+        return text.trim().replace("-", "").replace(" ", "").toUpperCase();
+    }
+
     private static int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -185,6 +221,29 @@ public class ReservationApp {
             } catch (NumberFormatException e) {
                 System.out.println("Please enter a whole number.");
             }
+        }
+    }
+
+    private static int readInt(String prompt, int min, int max, String errorMessage) {
+        int value = readInt(prompt);
+        while (value < min || value > max) {
+            System.out.println(errorMessage);
+            value = readInt(prompt);
+        }
+        return value;
+    }
+
+    private static boolean askYesNo(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String answer = sc.nextLine().trim().toUpperCase();
+            if (answer.equals("Y")) {
+                return true;
+            }
+            if (answer.equals("N")) {
+                return false;
+            }
+            System.out.println("Please enter Y or N.");
         }
     }
 }
